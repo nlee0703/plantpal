@@ -53,6 +53,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_SEEDED, false)
         set(value) = prefs.edit { putBoolean(KEY_SEEDED, value) }
 
+    /** The first-launch notification prompt (FR6) is shown only once. */
+    var notificationPromptShown: Boolean
+        get() = prefs.getBoolean(KEY_PROMPT_SHOWN, false)
+        set(value) = prefs.edit { putBoolean(KEY_PROMPT_SHOWN, value) }
+
     fun clearForecastCache() = prefs.edit { remove(KEY_CACHE); remove(KEY_CACHE_TIME) }
 
     private companion object {
@@ -67,5 +72,6 @@ class SettingsStore(context: Context) {
         const val KEY_CACHE = "forecast_cache"
         const val KEY_CACHE_TIME = "forecast_cache_time"
         const val KEY_SEEDED = "sample_data_seeded"
+        const val KEY_PROMPT_SHOWN = "notification_prompt_shown"
     }
 }

@@ -1,7 +1,12 @@
 package ca.gbc.comp3074.nicholas.plantpal
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -14,6 +19,8 @@ import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
 import ca.gbc.comp3074.nicholas.plantpal.databinding.ActivityMainBinding
+import ca.gbc.comp3074.nicholas.plantpal.reminders.ReminderScheduler
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * Single activity. The Navigation Component swaps fragments inside the NavHost;
@@ -25,6 +32,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var navController: NavController
     private lateinit var appBarConfig: AppBarConfiguration
     private var bottomInset = 0
+    private val settings get() = (application as PlantPalApp).settings
+
+    // FR6: Android 13+ needs the user's OK before the daily reminder can be shown.
+    private val requestNotificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) turnOffReminders()
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -57,6 +71,33 @@ class MainActivity : AppCompatActivity() {
             applyBottomInset()
             insets
         }
+
+        if (savedInstanceState == null) askForNotificationsOnce()
+    }
+
+    /** On first launch, explain the daily reminder and then ask for notification permission. */
+    private fun askForNotificationsOnce() {
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        if (!needsPermission || !settings.notificationsEnabled || settings.notificationPromptShown) return
+
+        settings.notificationPromptShown = true
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.permission_title)
+            .setMessage(R.string.permission_message)
+            .setPositiveButton(R.string.permission_allow) { _, _ ->
+                requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            .setNegativeButton(R.string.permission_not_now) { _, _ -> turnOffReminders() }
+            .setCancelable(false)
+            .show()
+    }
+
+    /** Saves "reminders off" and cancels the daily reminder; it can be turned on again in Settings. */
+    private fun turnOffReminders() {
+        settings.notificationsEnabled = false
+        ReminderScheduler.apply(this, settings, reschedule = true)
     }
 
     private fun applyBottomInset() {

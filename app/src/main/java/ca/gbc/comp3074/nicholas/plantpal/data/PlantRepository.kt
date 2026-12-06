@@ -49,7 +49,7 @@ class PlantRepository(
         )
     }
 
-    /** Adds a few example plants on first launch so the prototype has something to show. */
+    /** Adds a few example plants on first launch so the app has something to show. */
     suspend fun seedIfEmpty() {
         if (plantDao.count() > 0) return
         val now = System.currentTimeMillis()

@@ -22,8 +22,8 @@ import java.util.Locale
 
 /**
  * FR6: once a day, posts a notification listing the plants that are due or overdue.
- * If rain-aware tips are on and today's rain reaches the threshold, it also says that
- * the outdoor plants can skip watering (FR7).
+ * FR7: if rain-aware tips are on and today's rain reaches the threshold, due outdoor plants
+ * are left out of the list and get a "Skipped (rain)" entry in their care history instead.
  */
 class WateringReminderWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
@@ -33,32 +33,36 @@ class WateringReminderWorker(context: Context, params: WorkerParameters) :
         val settings = app.settings
         val isTest = inputData.getBoolean(KEY_TEST, false)
         if (!isTest && !settings.notificationsEnabled) return Result.success()
-        if (!canNotify(applicationContext)) return Result.success()
 
         val now = System.currentTimeMillis()
         val due = app.repository.allPlants().filter { it.isDue(now) }
+
+        // Only look up the weather when it could change the result.
+        val rainMm = if (settings.rainTipsEnabled && due.any { it.isOutdoor }) todayRainMm(app, now) else null
+        val plan = ReminderPlan.build(due, rainMm, settings.rainThresholdMm, settings.rainTipsEnabled)
+
+        // Rain does the watering: log it and restart those plants' schedules.
+        plan.skippedForRain.forEach { app.repository.markSkippedForRain(it, rainMm ?: 0.0, now) }
+
+        if (!canNotify(applicationContext)) return Result.success()
         if (due.isEmpty() && !isTest) return Result.success()
 
-        val rainMm = if (settings.rainTipsEnabled && due.any { it.isOutdoor }) todayRainMm(app, now) else null
-        val rainSkip = rainMm != null && rainMm >= settings.rainThresholdMm
-
         val res = applicationContext.resources
-        val title: String
-        val text: String
-        if (due.isEmpty()) {
-            title = res.getString(R.string.reminder_none_title)
-            text = res.getString(R.string.reminder_none_text)
-        } else {
-            title = res.getQuantityString(R.plurals.reminder_title, due.size, due.size)
-            val lines = due.sortedBy { it.daysUntilWatering(now) }.map { describe(it, now) }.toMutableList()
-            if (rainSkip) {
-                lines += res.getString(
-                    R.string.reminder_rain_line,
-                    String.format(Locale.getDefault(), "%.1f", rainMm)
-                )
-            }
-            text = lines.joinToString("\n")
+        val lines = plan.toWater.sortedBy { it.daysUntilWatering(now) }.map { describe(it, now) }.toMutableList()
+        if (plan.skippedForRain.isNotEmpty()) {
+            lines += res.getString(
+                R.string.reminder_rain_line,
+                String.format(Locale.getDefault(), "%.1f", rainMm),
+                plan.skippedForRain.joinToString(", ") { it.name }
+            )
         }
+        val title = when {
+            plan.toWater.isNotEmpty() ->
+                res.getQuantityString(R.plurals.reminder_title, plan.toWater.size, plan.toWater.size)
+            plan.skippedForRain.isNotEmpty() -> res.getString(R.string.reminder_rain_title)
+            else -> res.getString(R.string.reminder_none_title)
+        }
+        val text = if (lines.isEmpty()) res.getString(R.string.reminder_none_text) else lines.joinToString("\n")
         post(title, text)
         return Result.success()
     }

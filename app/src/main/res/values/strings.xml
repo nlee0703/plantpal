@@ -149,7 +149,12 @@
         <item quantity="one">%1$s: %2$d day overdue</item>
         <item quantity="other">%1$s: %2$d days overdue</item>
     </plurals>
-    <string name="reminder_rain_line">Rain today (%1$s mm): outdoor plants can skip watering.</string>
+    <string name="reminder_rain_line">Skipped because of rain (%1$s mm today): %2$s</string>
+    <string name="reminder_rain_title">Rain is watering your outdoor plants</string>
+    <string name="permission_title">Turn on watering reminders?</string>
+    <string name="permission_message">PlantPal sends one notification a day listing the plants that need water. Android will ask you to allow notifications next.</string>
+    <string name="permission_allow">Continue</string>
+    <string name="permission_not_now">Not now</string>
     <string name="reminder_none_title">All plants are watered</string>
     <string name="reminder_none_text">Nothing needs water today.</string>
     <string name="notifications_denied">Notification permission denied. Reminders stay off.</string>
@@ -157,5 +162,5 @@
     <string name="rain_tips_hint">Tell me when rain means outdoor plants can skip watering</string>
     <string name="rain_threshold">Rain threshold (mm)</string>
     <string name="error_threshold">Enter a number between 0 and 100</string>
-    <string name="about_text">PlantPal %1$s. COMP3074 prototype by Nicholas Lee (101303788).\nWeather data by Open-Meteo.com.</string>
+    <string name="about_text">PlantPal %1$s. COMP3074 final project by Nicholas Lee (101303788).\nWeather data by Open-Meteo.com.</string>
 </resources>

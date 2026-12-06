@@ -13,8 +13,8 @@ android {
         applicationId = "ca.gbc.comp3074.nicholas.plantpal"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1-prototype"
+        versionCode = 2
+        versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
