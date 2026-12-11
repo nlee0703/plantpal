@@ -85,8 +85,8 @@ class WeatherFragment : Fragment() {
             item.dayName.text = if (index == 0) getString(R.string.today) else DateUtils.shortWeekday(day.date)
             item.dayIcon.setImageResource(WeatherCodes.icon(day.weatherCode))
             item.dayTemp.text = getString(R.string.temp_c, day.maxTempC.roundToInt())
-            item.dayRain.text = getString(R.string.rain_mm, day.precipitationMm)
-            val rainy = day.precipitationMm >= threshold
+            item.dayRain.text = getString(R.string.rain_mm, day.rainMm)
+            val rainy = day.rainMm >= threshold
             item.root.setBackgroundResource(if (rainy) R.drawable.bg_rainy_day else 0)
             if (rainy) item.dayRain.setTextColor(ContextCompat.getColor(requireContext(), R.color.status_rain_fg))
             binding.forecastRow.addView(item.root)
@@ -105,7 +105,7 @@ class WeatherFragment : Fragment() {
         val threshold = viewModel.settings.rainThresholdMm
         val rainToday = tipsOn && forecast.todayRainMm >= threshold
         // First upcoming day (after today) with enough rain.
-        val nextRainIndex = forecast.days.indexOfFirst { it.precipitationMm >= threshold }
+        val nextRainIndex = forecast.days.indexOfFirst { it.rainMm >= threshold }
             .takeIf { it > 0 }
 
         outdoor.forEach { plant ->
@@ -122,7 +122,7 @@ class WeatherFragment : Fragment() {
                 days <= 0 -> getString(R.string.tip_water_today)
                 tipsOn && nextRainIndex != null && nextRainIndex <= days -> {
                     val d = forecast.days[nextRainIndex]
-                    getString(R.string.tip_rain_coming, DateUtils.shortWeekday(d.date), d.precipitationMm)
+                    getString(R.string.tip_rain_coming, DateUtils.shortWeekday(d.date), d.rainMm)
                 }
                 else -> resources.getQuantityString(R.plurals.tip_next_in, days, days)
             }

@@ -7,7 +7,7 @@ data class DayForecast(
     val weatherCode: Int,
     val maxTempC: Double,
     val minTempC: Double,
-    val precipitationMm: Double
+    val rainMm: Double
 )
 
 data class Forecast(
@@ -20,7 +20,7 @@ data class Forecast(
     /** True when the network failed and this is the last saved forecast. */
     val fromCache: Boolean
 ) {
-    val todayRainMm: Double get() = days.firstOrNull()?.precipitationMm ?: 0.0
+    val todayRainMm: Double get() = days.firstOrNull()?.rainMm ?: 0.0
 }
 
 data class CityResult(

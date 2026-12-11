@@ -21,7 +21,7 @@ class WeatherRepository(private val settings: SettingsStore) {
             Locale.US,
             "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
                 "&current=temperature_2m,weather_code" +
-                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum" +
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min,rain_sum,showers_sum" +
                 "&timezone=auto&forecast_days=5",
             settings.latitude, settings.longitude
         )
@@ -73,14 +73,16 @@ class WeatherRepository(private val settings: SettingsStore) {
         val codes = daily.getJSONArray("weather_code")
         val maxT = daily.getJSONArray("temperature_2m_max")
         val minT = daily.getJSONArray("temperature_2m_min")
-        val rain = daily.getJSONArray("precipitation_sum")
+        // Rain and showers are separate in Open-Meteo. Snow is left out because it does not water plants.
+        val rain = daily.getJSONArray("rain_sum")
+        val showers = daily.getJSONArray("showers_sum")
         val days = (0 until dates.length()).map { i ->
             DayForecast(
                 date = dates.getString(i),
                 weatherCode = codes.optInt(i),
                 maxTempC = maxT.optDouble(i, 0.0),
                 minTempC = minT.optDouble(i, 0.0),
-                precipitationMm = rain.optDouble(i, 0.0).let { if (it.isNaN()) 0.0 else it }
+                rainMm = rain.optDouble(i, 0.0) + showers.optDouble(i, 0.0)
             )
         }
         return Forecast(
